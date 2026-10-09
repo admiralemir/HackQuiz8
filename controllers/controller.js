@@ -1,5 +1,4 @@
 const { User, Category, Course, Exercise, Score, Profile } = require("../models");
-const bcrypt = require("bcryptjs");
 const { Op } = require("sequelize");
 const quiz = require("../helpers/quiz");
 
@@ -49,73 +48,6 @@ class Controller {
       console.log(" coursesByCategory error:", error);
       res.send(error.message);
     }
-  }
-
-  // AUTH
-  static loginForm(req, res) {
-    res.render("login", { errors: [] });
-  }
-
-  static async loginPost(req, res) {
-    try {
-      const { email, password } = req.body;
-      // validasi
-      if (!email || !password) throw new Error("Email & password wajib diisi!");
-
-      const user = await User.findOne({
-        where: { email: (email || "").trim() },
-      });
-      if (!user) throw new Error("User tidak ditemukan!")
-
-      const valid = bcrypt.compareSync(password, user.password);
-      if (!valid) throw new Error("Password salah!");
-
-      req.session.userId = user.id;
-      req.session.role = user.role;
-
-      if (user.role === "student") return res.redirect(`/student/${user.id}`);
-      return res.redirect(`/teacher/${user.id}`);
-    } catch (error) {
-      res.render("login", { errors: [error.message] });
-    }
-  }
-
-  static registerForm(req, res) {
-    res.render("register", { errors: [] });
-  }
-
-  static async registerPost(req, res) {
-    // promise chaining
-    try {
-      let { username, email, password } = req.body;
-      let role = 'student';
-      if (!email) throw new Error("Email tidak boleh kosong!");
-      if (!password) throw new Error("Password tidak boleh kosong!");
-      if (password.length < 8) throw new Error("Password minimal 8 karakter!");
-
-      const existing = await User.findOne({ where: { email } });
-      if (existing) throw new Error("Email sudah terdaftar!");
-
-      await User.create({ username, email, password, role });
-      res.redirect("/login");
-    } catch (error) {
-      let messages =
-        error.name === "SequelizeValidationError"
-          ? error.errors.map((e) => e.message)
-          : [error.message];
-      res.render("register", { errors: messages });
-    }
-  }
-
-  //Middleware Dihapus saat Logout.
-  static logout(req, res) {
-    req.session.destroy((err) => {
-      if (err) {
-        console.log(" Logout error:", err);
-        return res.send("Gagal logout");
-      }
-      res.redirect("/login");
-    });
   }
 
   // STUDENT
